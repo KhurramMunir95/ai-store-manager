@@ -1,6 +1,7 @@
 /**
  * Server entry point: validates environment, connects to MongoDB, and starts HTTP server.
  */
+import { createLLMProvider } from "./ai/provider/index.js";
 import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase } from "./config/db.js";
 import { getEnv } from "./config/env.js";
@@ -10,11 +11,20 @@ async function start(): Promise<void> {
   await connectDatabase(env.MONGODB_URI);
   console.log("Connected to MongoDB");
 
+  const llmProvider = createLLMProvider({
+    provider: env.LLM_PROVIDER,
+    apiKey: env.LLM_API_KEY,
+    model: env.LLM_MODEL,
+  });
+
   const app = createApp({
     clientUrl: env.CLIENT_URL,
     jwtSecret: env.JWT_SECRET,
     setupKey: env.SETUP_KEY,
     isProduction: env.NODE_ENV === "production",
+    lowStockDaysThreshold: env.LOW_STOCK_DAYS_THRESHOLD,
+    reorderCoverDays: env.REORDER_COVER_DAYS,
+    llmProvider,
   });
 
   const server = app.listen(env.PORT, () => {

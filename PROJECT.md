@@ -34,7 +34,7 @@ A store management web app with two AI chatbots.
 |---|---|---|
 | Language | TypeScript (strict) everywhere | Owner already knows it |
 | Frontend | React + Vite + Tailwind CSS | Fast, simple |
-| Charts | Recharts | Easy with React |
+| Charts | react-chartjs-2 (Chart.js) | Easy with React (switched from Recharts in Phase 4) |
 | Data fetching | TanStack Query | Caching, loading states |
 | Backend | Node.js + Express | Owner already knows it |
 | Validation | Zod | Same schemas for input and tool arguments |
@@ -274,7 +274,7 @@ Validate with Zod on startup and fail fast if missing.
 - Phase 1–2 required: `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL` (plus numeric defaults for `LOW_STOCK_DAYS_THRESHOLD`, `REORDER_COVER_DAYS`, `PUBLIC_CHAT_RATE_LIMIT`).
 - `SETUP_KEY` is optional at startup, but required by `POST /api/auth/setup` so only someone holding the server's setup key can bootstrap the first owner account.
 - `SEED_OWNER_PASSWORD` is validated inside `server/src/scripts/seed.ts` when `npm run seed` runs (optional on main server startup so `dev:server` boots without it; no default password in code).
-- `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` stay optional until Phase 5 (required from Phase 5 onward).
+- `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` are required from Phase 5 onward (validated on startup with Zod; e.g. `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-2.5-flash`).
 
 ---
 
@@ -330,7 +330,7 @@ Do NOT start a phase until the previous one is finished and confirmed by the own
 
 ## 16. Project status log (agent updates this)
 
-**Current phase:** Phase 3 — Sales, returns, stock (complete; awaiting owner confirmation before Phase 4)
+**Current phase:** Phase 6 — Owner chatbot (complete; awaiting owner confirmation before Phase 7)
 
 **Decisions changed from original plan:**
 - Section 11 (Env validation): Made `PORT`, `MONGODB_URI`, `JWT_SECRET`, and `CLIENT_URL` required from Phase 1; kept `SEED_OWNER_PASSWORD` validated inside `seed.ts` when `npm run seed` runs (not required on `dev:server` startup, with zero hardcoded password defaults); kept `LLM_PROVIDER`, `LLM_API_KEY`, and `LLM_MODEL` optional until Phase 5; applied numeric defaults for `LOW_STOCK_DAYS_THRESHOLD` (7), `REORDER_COVER_DAYS` (14), and `PUBLIC_CHAT_RATE_LIMIT` (20).
@@ -338,6 +338,7 @@ Do NOT start a phase until the previous one is finished and confirmed by the own
 - Phase 2 (Product fields & soft-delete): Made `size`, `category`, and `sku` optional (`name`, `costPrice`, `salePrice` required). `DELETE /api/products/:id` soft-deletes (`isActive: false`) and default list/search hides inactive products while keeping references intact for future sales/returns.
 - Phase 2 (Stock audit rule): Added `StockMovement` model and `stockService` (`applyStockMovement` / `recordInitialStock`) in Phase 2 so creating a product with `stockQty > 0` records a `restock` movement (`note: "initial stock"`). `PATCH`/`PUT /api/products/:id` rejects `stockQty` edits; restock/sales/returns stock changes arrive in Phase 3.
 - Phase 3 (Demo data isolation in `seed.ts`): Added `isDemo: boolean` to `Product`, `Sale`, `Return`, `StockMovement`, and `Shop` (and `DEMO-` SKU prefix on demo products). Re-running `npm run seed` deletes ONLY `isDemo: true` records and `owner@demo.com`, never touches the owner's account, shop, or manually created products/sales/returns, and skips any demo product whose `name + size` matches an existing owner product.
+- Phase 4 (Chart library): Switched frontend charts from `Recharts` to `react-chartjs-2` (`chart.js`) per owner preference.
 
 **How to run:**
 1. Copy `server/.env.example` to `server/.env` and fill in `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, and `SETUP_KEY` (plus `SEED_OWNER_PASSWORD` when running `npm run seed`).
@@ -351,7 +352,11 @@ Do NOT start a phase until the previous one is finished and confirmed by the own
 - Phase 1 — Foundation: npm workspaces (`client`, `server`), strict TypeScript (`strict: true`, no `any`), ESLint config, Zod env validation (`server/src/config/env.ts`), Mongoose connection (`server/src/config/db.ts`), centralized error middleware (`server/src/middleware/errorHandler.ts`), health route (`server/src/routes/health.ts`), React + Vite + Tailwind client shell (`client/src/App.tsx`), `README.md`, `server/.env.example`, and Vitest + Supertest tests (`server/src/__tests__/health.test.ts`).
 - Phase 2 — Auth + Products: `Shop`, `User`, `Product`, and `StockMovement` Mongoose models; `bcryptjs` + httpOnly JWT cookie auth (`/api/auth/setup`, `/login`, `/logout`, `/me`) with `requireAuth` middleware; `stockService` (`recordInitialStock` / `applyStockMovement`); `productService` + `/api/products` CRUD with alias search, soft-delete, and `stockQty` edit rejection; React Login/Setup and Products pages with TanStack Query + React Router; integration tests (`auth.test.ts`, `products.test.ts`).
 - Phase 3 — Sales, returns, stock: `Sale` and `Return` models; `isDemo` isolation across models; `stockService` (`restockProduct`, `deductStockForSaleItems` with multi-item rollback, `restockFromReturn`); `saleService` + `/api/sales`; `returnService` + `/api/returns` (damaged items skip restocking, over-return guard); `POST /api/products/:id/restock`; safe `seed.ts` with 40 Pakistani grocery products (`demoProducts.ts`), ~800 sales, ~40 returns; React Restock modal, Sales page, and Returns page; unit + integration tests (`stock.test.ts`, `salesReturns.test.ts`, `seed.test.ts`).
+- Phase 4 — Analytics + Dashboard: plain-code analytics module (`dateRange.ts`, `salesAnalytics.ts`, `inventoryAnalytics.ts` covering top sellers, most returned + return rate, profit, demand trend, 14-day stock-out forecast, reorder suggestions, and dashboard summary); JWT-protected `/api/analytics/*` routes; `DashboardPage` with KPI cards, `react-chartjs-2` bar charts, low-stock & stock-out forecast tables, and period selector; unit + Supertest tests (`analytics.test.ts`).
+- Phase 5 — AI core: required `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` validation in `env.ts`; `ChatLog` Mongoose model; provider-agnostic `LLMProvider` types (`ai/provider/types.ts`), Gemini adapter using `@google/genai` (`ai/provider/gemini.ts`), and deterministic `FakeLLMProvider` (`ai/provider/fake.ts`); generic `runChatLoop` with Zod tool-argument validation, max 5 iterations fallback, and `ChatLog` persistence (`ai/chatLoop.ts`); unit tests (`chatLoop.test.ts`).
+- Phase 6 — Owner chatbot: owner system prompt (`ai/prompts/owner.ts`), all 8 owner tools wired to services/analytics (`ai/tools/owner/index.ts`), JWT-protected `POST /api/chat/owner` (`routes/chat.ts`), `OwnerChatPage` with suggestion chips and tool badges (`client/src/pages/OwnerChatPage.tsx`), and integration tests (`ownerChat.test.ts`).
 
 **Known issues / TODO:**
 - `npm run seed` has not been executed against the owner's local MongoDB yet (awaiting owner permission).
-- Ready for Phase 4 (Analytics + Dashboard) upon owner approval.
+- Public customer chatbot, `toPublicProduct()` safety mapper, rate limit, and QR code arrive in Phase 7.
+- Ready for Phase 7 (Customer chatbot) upon owner approval.

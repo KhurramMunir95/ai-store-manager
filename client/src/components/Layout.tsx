@@ -33,6 +33,18 @@ export function Layout({
             </div>
             <nav className="flex items-center gap-2">
               <NavLink
+                to="/dashboard"
+                className={({ isActive }) =>
+                  `rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                    isActive
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`
+                }
+              >
+                Dashboard
+              </NavLink>
+              <NavLink
                 to="/products"
                 className={({ isActive }) =>
                   `rounded-md px-3 py-1.5 text-sm font-medium transition ${
@@ -67,6 +79,18 @@ export function Layout({
                 }
               >
                 Returns
+              </NavLink>
+              <NavLink
+                to="/chat"
+                className={({ isActive }) =>
+                  `rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                    isActive
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`
+                }
+              >
+                Owner Chat
               </NavLink>
             </nav>
           </div>

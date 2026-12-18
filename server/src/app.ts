@@ -5,9 +5,12 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Express } from "express";
+import type { LLMProvider } from "./ai/provider/types.js";
 import { requireAuth } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { createAnalyticsRouter } from "./routes/analytics.js";
 import { createAuthRouter } from "./routes/auth.js";
+import { createOwnerChatRouter } from "./routes/chat.js";
 import { healthRouter } from "./routes/health.js";
 import { createProductsRouter } from "./routes/products.js";
 import { createReturnsRouter } from "./routes/returns.js";
@@ -18,6 +21,9 @@ export interface CreateAppOptions {
   jwtSecret: string;
   setupKey?: string;
   isProduction?: boolean;
+  lowStockDaysThreshold?: number;
+  reorderCoverDays?: number;
+  llmProvider?: LLMProvider;
 }
 
 export function createApp(options: CreateAppOptions): Express {
@@ -55,6 +61,22 @@ export function createApp(options: CreateAppOptions): Express {
     "/api/returns",
     requireAuth(options.jwtSecret),
     createReturnsRouter()
+  );
+  app.use(
+    "/api/analytics",
+    requireAuth(options.jwtSecret),
+    createAnalyticsRouter({
+      lowStockDaysThreshold: options.lowStockDaysThreshold ?? 7,
+    })
+  );
+  app.use(
+    "/api/chat",
+    requireAuth(options.jwtSecret),
+    createOwnerChatRouter({
+      llmProvider: options.llmProvider,
+      lowStockDaysThreshold: options.lowStockDaysThreshold ?? 7,
+      reorderCoverDays: options.reorderCoverDays ?? 14,
+    })
   );
 
   app.use(notFoundHandler);

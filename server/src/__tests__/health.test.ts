@@ -36,40 +36,60 @@ describe("GET /api/health", () => {
   });
 });
 
-describe("parseEnv (Phase 1)", () => {
+describe("parseEnv (Phase 5)", () => {
   const validBaseEnv: NodeJS.ProcessEnv = {
     PORT: "4000",
     MONGODB_URI: "mongodb://localhost:27017/test-db",
     JWT_SECRET: "test-jwt-secret",
     CLIENT_URL: "http://localhost:5173",
+    LLM_PROVIDER: "gemini",
+    LLM_API_KEY: "test-gemini-api-key",
+    LLM_MODEL: "gemini-2.5-flash",
   };
 
-  it("passes when Phase 1 required vars are set and optional Phase 3/5 vars are omitted or empty", () => {
+  it("passes when required Phase 5 vars are set and SEED_OWNER_PASSWORD is omitted", () => {
     const parsed = parseEnv({
       ...validBaseEnv,
-      LLM_PROVIDER: "gemini",
-      LLM_API_KEY: "",
-      LLM_MODEL: "",
       SEED_OWNER_PASSWORD: "",
     });
 
     expect(parsed.PORT).toBe(4000);
     expect(parsed.CLIENT_URL).toBe("http://localhost:5173");
-    expect(parsed.LLM_API_KEY).toBeUndefined();
-    expect(parsed.LLM_MODEL).toBeUndefined();
+    expect(parsed.LLM_PROVIDER).toBe("gemini");
+    expect(parsed.LLM_API_KEY).toBe("test-gemini-api-key");
+    expect(parsed.LLM_MODEL).toBe("gemini-2.5-flash");
     expect(parsed.SEED_OWNER_PASSWORD).toBeUndefined();
     expect(parsed.LOW_STOCK_DAYS_THRESHOLD).toBe(7);
     expect(parsed.REORDER_COVER_DAYS).toBe(14);
     expect(parsed.PUBLIC_CHAT_RATE_LIMIT).toBe(20);
   });
 
-  it("fails fast when MONGODB_URI or JWT_SECRET is missing", () => {
+  it("fails fast when MONGODB_URI or LLM_API_KEY is missing", () => {
     expect(() =>
       parseEnv({
         PORT: "4000",
         CLIENT_URL: "http://localhost:5173",
+        JWT_SECRET: "test-jwt-secret",
+        LLM_PROVIDER: "gemini",
+        LLM_MODEL: "gemini-2.5-flash",
       })
-    ).toThrow(/MONGODB_URI/);
+    ).toThrow(/MONGODB_URI|LLM_API_KEY/);
+  });
+
+  it("fails fast when LLM_API_KEY or LLM_MODEL is blank", () => {
+    expect(() =>
+      parseEnv({
+        ...validBaseEnv,
+        LLM_API_KEY: "",
+      })
+    ).toThrow(/LLM_API_KEY/);
+
+    expect(() =>
+      parseEnv({
+        ...validBaseEnv,
+        LLM_MODEL: "",
+      })
+    ).toThrow(/LLM_MODEL/);
   });
 
   it("fails fast when CLIENT_URL is not a valid URL", () => {

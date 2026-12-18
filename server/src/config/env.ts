@@ -37,13 +37,16 @@ export const envSchema = z.object({
   // Optional setup key required only by POST /api/auth/setup when bootstrapping first owner
   SETUP_KEY: optionalString,
 
-  // Optional until Phase 3 (seed script)
+  // Optional until Phase 3/seed-only execution
   SEED_OWNER_PASSWORD: optionalString,
 
-  // Optional until Phase 5 (AI integration)
-  LLM_PROVIDER: optionalString,
-  LLM_API_KEY: optionalString,
-  LLM_MODEL: optionalString,
+  // Required from Phase 5 (AI core)
+  LLM_PROVIDER: z.preprocess(
+    emptyToUndefined,
+    z.enum(["gemini"], { message: "LLM_PROVIDER must be 'gemini'" })
+  ),
+  LLM_API_KEY: z.string().trim().min(1, "LLM_API_KEY is required"),
+  LLM_MODEL: z.string().trim().min(1, "LLM_MODEL is required"),
 
   LOW_STOCK_DAYS_THRESHOLD: positiveIntWithDefault(7),
   REORDER_COVER_DAYS: positiveIntWithDefault(14),
